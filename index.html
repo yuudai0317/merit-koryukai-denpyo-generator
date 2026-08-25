@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>merit交流会 伝票ジェネレーター</title>
+<style>
+  :root{
+    --paper:#FBF6EF;
+    --card:#FFFDFA;
+    --row-alt:#F7EFE4;
+    --line:#E5D8C6;
+    --ink:#3E322A;
+    --ink-sub:#8B7A6B;
+    --accent:#B08968;
+    --accent-soft:#EFE0CE;
+    --badge-first-bg:#E8C9A0;
+    --badge-first-fg:#6B4A28;
+    --app-bg:#F2E8DA;
+    --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic Medium","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--app-bg);
+    color:var(--ink);
+    font-family:var(--font);
+    font-size:15px;
+    line-height:1.6;
+    -webkit-text-size-adjust:100%;
+  }
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+
+  .topbar{
+    background:var(--card);
+    border-bottom:1px solid var(--line);
+    padding:14px 20px;
+  }
+  .topbar h1{
+    margin:0;
+    font-size:17px;
+    font-weight:700;
+    letter-spacing:.06em;
+    color:var(--accent);
+  }
+  .topbar p{margin:4px 0 0;font-size:12px;color:var(--ink-sub);}
+
+  .wrap{
+    max-width:1240px;
+    margin:0 auto;
+    padding:20px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:20px;
+  }
+  @media(min-width:900px){
+    .wrap{grid-template-columns:1fr 420px;align-items:start;}
+    .rightcol{position:sticky;top:20px;}
+  }
+
+  .panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px;
+  }
+  .panel + .panel{margin-top:16px;}
+
+  details.settings summary{
+    cursor:pointer;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:.04em;
+    list-style:none;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-height:44px;
+  }
+  details.settings summary::-webkit-details-marker{display:none;}
+  details.settings summary::before{content:"▸";color:var(--accent);}
+  details.settings[open] summary::before{content:"▾";}
+
+  .field{margin-top:12px;}
+  .field > label,.flabel{
+    display:block;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.06em;
+    color:var(--ink-sub);
+    margin-bottom:5px;
+  }
+  .txt{
+    width:100%;
+    padding:11px 12px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .note{font-size:11.5px;color:var(--ink-sub);margin-top:4px;}
+
+  .sectitle{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-bottom:10px;
+  }
+  .sectitle h2{margin:0;font-size:14px;letter-spacing:.06em;}
+  .count{font-size:12px;color:var(--ink-sub);}
+
+  .pcard{
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px;
+    background:var(--paper);
+  }
+  .pcard + .pcard{margin-top:12px;}
+  .pcard.invalid{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+  .pcard-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;
+    background:var(--accent-soft);color:var(--badge-first-fg);
+    font-size:13px;font-weight:700;
+  }
+  .iconbtn{
+    min-width:44px;min-height:44px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:15px;line-height:1;
+  }
+  .iconbtn:disabled{opacity:.35;cursor:default;}
+  .headtools{display:flex;gap:6px;}
+
+  .name-row{display:flex;align-items:center;gap:8px;}
+  .name-row .txt{flex:1;}
+  .san{font-size:14px;color:var(--ink-sub);white-space:nowrap;}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .seg button{
+    min-height:46px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    font-weight:700;
+    font-size:14px;
+    color:var(--ink-sub);
+  }
+  .seg button[aria-pressed="true"]{
+    background:var(--badge-first-bg);
+    border-color:var(--badge-first-bg);
+    color:var(--badge-first-fg);
+  }
+
+  .fee-row{display:flex;gap:8px;align-items:center;}
+  .fee-row .txt{flex:1;}
+  .minibtn{
+    min-height:44px;padding:0 12px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:12.5px;white-space:nowrap;
+  }
+
+  .dline{
+    display:grid;
+    grid-template-columns:1fr 88px auto;
+    gap:7px;align-items:center;
+    margin-top:7px;
+  }
+  .qty{display:flex;align-items:center;gap:4px;}
+  .qty button{
+    width:36px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:16px;
+  }
+  .qty span{min-width:22px;text-align:center;font-weight:700;}
+  .dline .del{width:40px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;}
+
+  .pcard-total{
+    display:flex;align-items:baseline;justify-content:flex-end;gap:8px;
+    margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);
+  }
+  .pcard-total .lbl{font-size:12px;color:var(--ink-sub);}
+  .pcard-total .val{font-size:24px;font-weight:700;}
+
+  .addbtn{
+    width:100%;min-height:48px;margin-top:12px;
+    border:1px dashed var(--accent);border-radius:12px;
+    background:transparent;color:var(--accent);font-weight:700;
+  }
+  .addbtn:disabled{border-color:var(--line);color:var(--ink-sub);cursor:default;}
+
+  .summary{
+    display:flex;align-items:baseline;justify-content:space-between;
+    background:var(--accent-soft);border-radius:12px;padding:12px 16px;
+  }
+  .summary .who{font-size:13px;color:var(--badge-first-fg);}
+  .summary .amt{font-size:28px;font-weight:700;}
+
+  .primary{
+    width:100%;min-height:54px;margin-top:12px;
+    border:none;border-radius:12px;
+    background:var(--accent);color:#fff;
+    font-size:16px;font-weight:700;letter-spacing:.04em;
+  }
+  .primary:disabled{background:var(--line);color:var(--ink-sub);cursor:default;}
+  .utilrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .linkbtn{
+    background:none;border:none;color:var(--ink-sub);
+    text-decoration:underline;font-size:12.5px;min-height:44px;padding:0 4px;
+  }
+
+  #preview{
+    width:100%;max-width:400px;height:auto;display:block;margin:0 auto;
+    border:1px solid var(--line);border-radius:8px;
+  }
+  .warn{
+    font-size:11.5px;color:var(--ink-sub);
+    background:var(--paper);border:1px dashed var(--line);border-radius:10px;
+    padding:8px 10px;margin-bottom:12px;
+  }
+  .err{font-size:12px;color:var(--badge-first-fg);margin-top:6px;font-weight:700;}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>merit交流会 伝票ジェネレーター</h1>
+  <p>最大8名分を1枚（縦3:4 / 1080×1440 JPEG）にまとめます</p>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ 左：入力 ============ -->
+  <div class="leftcol">
+
+    <div class="panel">
+      <details class="settings">
+        <summary>イベント設定</summary>
+
+        <div class="field">
+          <label for="cfgTitle">イベント名</label>
+          <input class="txt" id="cfgTitle" type="text">
+        </div>
+        <div class="field grid2">
+          <div>
+            <label for="cfgDate">開催日</label>
+            <input class="txt" id="cfgDate" type="text" placeholder="2026年8月20日(木)">
+          </div>
+          <div>
+            <label for="cfgVenue">会場</label>
+            <input class="txt" id="cfgVenue" type="text" placeholder="梅田 ○○カフェ">
+          </div>
+        </div>
+        <div class="field grid2">
+          <div>
+            <label for="cfgFeeFirst">参加費（初参加）</label>
+            <input class="txt" id="cfgFeeFirst" type="text" inputmode="numeric">
+          </div>
+          <div>
+            <label for="cfgFeeRepeat">参加費（リピート）</label>
+            <input class="txt" id="cfgFeeRepeat" type="text" inputmode="numeric">
+          </div>
+        </div>
+
+        <p class="note">ドリンク名と金額は会場ごとに異なるため、参加者ごとに直接入力します。</p>
+      </details>
+    </div>
+
+    <div class="panel">
+      <div class="warn">ページを閉じると入力内容は消えます。会が終わったら先に画像を保存してください。</div>
+
+      <div class="sectitle">
+        <h2>参加者</h2>
+        <span class="count" id="pcount"></span>
+      </div>
+
+      <div id="cards"></div>
+
+      <button class="addbtn" id="addPerson">＋ 参加者を追加</button>
+
+      <div class="utilrow">
+        <button class="minibtn" id="allRepeat">全員をリピートにする</button>
+        <button class="minibtn" id="reapplyFee">全員に参加費を再適用</button>
+        <button class="linkbtn" id="sample">サンプル8名を入れる</button>
+        <button class="linkbtn" id="clearAll">すべてクリア</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="summary">
+        <span class="who" id="sumWho">—</span>
+        <span class="amt" id="sumAmt">¥0</span>
+      </div>
+      <button class="primary" id="saveBtn">画像を作成して保存</button>
+      <p class="note" id="saveNote">画像を長押しして「写真に保存」でも保存できます。</p>
+      <p class="err" id="saveErr" hidden></p>
+    </div>
+
+  </div>
+
+  <!-- ============ 右：プレビュー ============ -->
+  <div class="rightcol">
+    <div class="panel">
+      <div class="sectitle"><h2>プレビュー</h2><span class="count">1080 × 1440</span></div>
+      <canvas id="preview" width="1080" height="1440" aria-label="伝票プレビュー"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<canvas id="exportCanvas" width="1080" height="1440" class="vh"></canvas>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   定数
+   ============================================================ */
+const W = 1080, H = 1440;
+const MAX_PEOPLE = 8;
+const FF = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic Medium","Meiryo",sans-serif';
+
+const C = {
+  paper:'#FBF6EF', card:'#FFFDFA', rowAlt:'#F7EFE4', line:'#E5D8C6',
+  ink:'#3E322A', inkSub:'#8B7A6B', accent:'#B08968', accentSoft:'#EFE0CE',
+  badgeBg:'#E8C9A0', badgeFg:'#6B4A28'
+};
+
+const LAY = {
+  cardX:48, cardY:48, cardW:984, cardH:1344, cardR:36,
+  padL:112, padR:968,
+  bandH:8,
+  logoBL:150, dateBL:200, feeBL:242, divider1:278,
+  colHeadBL:326, tableTop:352, tableBottom:1232,
+  colName:112, colDrink:452, colAmount:968,
+  nameMaxW:320, drinkMaxW:300,
+  thanksBL:1310, footBL:1366
+};
+
+/* ============================================================
+   状態
+   ============================================================ */
+const config = {
+  eventTitle:'merit交流会',
+  eventDate: defaultDateLabel(),
+  venue:'',
+  defaultEntryFeeFirst:800,
+  defaultEntryFeeRepeat:1000
+};
+
+let seq = 0;
+const uid = p => p + (++seq) + '_' + Date.now().toString(36);
+
+function newPerson(){
+  return {
+    id: uid('p'),
+    name:'',
+    isFirstTime:true,
+    entryFee: config.defaultEntryFeeFirst,
+    entryFeeTouched:false,
+    drinks:[ { id: uid('d'), name:'', price:0, qty:1 } ]
+  };
+}
+let participants = [ newPerson() ];
+
+/* ============================================================
+   純粋関数（計算・整形）
+   ============================================================ */
+function toHalf(s){
+  return String(s).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+                  .replace(/[，、]/g, '');
+}
+function toInt(v){
+  const n = parseInt(toHalf(v).replace(/[^0-9\-]/g,''), 10);
+  if(isNaN(n)) return 0;
+  return n < 0 ? 0 : n;
+}
+function yen(n){ return '¥' + Number(n).toLocaleString('ja-JP'); }
+
+function drinkSubtotal(p){
+  return p.drinks.reduce((s,d) => s + (toInt(d.price) * Math.max(0, d.qty|0)), 0);
+}
+function personTotal(p){
+  return Math.max(0, toInt(p.entryFee)) + drinkSubtotal(p);
+}
+function grandTotal(list){
+  return list.reduce((s,p) => s + personTotal(p), 0);
+}
+function firstTimeCount(list){
+  return list.filter(p => p.isFirstTime).length;
+}
+
+/** 敬称の重複を防ぐ */
+function stripHonorific(name){
+  return String(name).trim().replace(/\s*(さん|様|さま|君|くん|ちゃん)$/,'').trim();
+}
+
+/** ドリンク列の文字列を作る（省略前） */
+/** 名前も金額も未入力の行は「まだ入力途中」とみなし、伝票からは除外する */
+function isBlankDrink(d){
+  return !String(d.name || '').trim() && toInt(d.price) === 0;
+}
+
+function drinkLabels(p){
+  return p.drinks
+    .filter(d => Math.max(0, d.qty|0) > 0 && !isBlankDrink(d))
+    .map(d => {
+      const nm = String(d.name).trim() || 'ドリンク';
+      const q = Math.max(1, d.qty|0);
+      return q >= 2 ? nm + '×' + q : nm;
+    });
+}
+
+/* ============================================================
+   Canvas ユーティリティ
+   ============================================================ */
+function f(size, weight){ return (weight||400) + ' ' + size + 'px ' + FF; }
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+/** 字間つき描画（ctx.letterSpacing 非対応環境でも同じ見た目になる） */
+function trackedWidth(ctx, text, sp){
+  let w = 0;
+  for(const ch of text) w += ctx.measureText(ch).width + sp;
+  return w - sp;
+}
+function drawTracked(ctx, text, x, y, sp){
+  let cx = x;
+  for(const ch of text){
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + sp;
+  }
+  return cx - sp;
+}
+
+/** 幅に収まるまでフォントを縮小 */
+function fitSize(ctx, text, maxW, start, min, step, weight){
+  let s = start;
+  while(s > min){
+    ctx.font = f(s, weight);
+    if(ctx.measureText(text).width <= maxW) return s;
+    s -= step;
+  }
+  ctx.font = f(min, weight);
+  return min;
+}
+
+/** 末尾省略 */
+function ellipsize(ctx, text, maxW){
+  if(ctx.measureText(text).width <= maxW) return text;
+  let t = Array.from(text);
+  while(t.length > 1){
+    t.pop();
+    if(ctx.measureText(t.join('') + '…').width <= maxW) return t.join('') + '…';
+  }
+  return '…';
+}
+
+function hLine(ctx, x1, x2, y){
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y + 0.5);
+  ctx.lineTo(x2, y + 0.5);
+  ctx.stroke();
+}
+
+/* ============================================================
+   伝票描画（プレビュー・書き出し共通）
+   ============================================================ */
+function renderReceipt(canvas, list, cfg){
+  const ctx = canvas.getContext('2d');
+  const people = list.slice(0, MAX_PEOPLE);
+  const n = people.length;
+
+  /* --- 1. 全面塗りつぶし（JPEGは透過を持たないため必須） --- */
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = C.paper;
+  ctx.fillRect(0,0,W,H);
+
+  /* --- 2. カード --- */
+  roundRect(ctx, LAY.cardX, LAY.cardY, LAY.cardW, LAY.cardH, LAY.cardR);
+  ctx.fillStyle = C.card;
+  ctx.fill();
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  /* --- 3. シグネチャー帯（初参加比率を長さで示す） --- */
+  ctx.save();
+  roundRect(ctx, LAY.cardX, LAY.cardY, LAY.cardW, LAY.cardH, LAY.cardR);
+  ctx.clip();
+  ctx.fillStyle = C.accent;
+  ctx.fillRect(LAY.cardX, LAY.cardY, LAY.cardW, LAY.bandH);
+  const ratio = n ? firstTimeCount(people) / n : 0;
+  if(ratio > 0){
+    ctx.fillStyle = C.badgeBg;
+    ctx.fillRect(LAY.cardX, LAY.cardY, LAY.cardW * ratio, LAY.bandH);
+  }
+  ctx.restore();
+
+  /* --- 4. ヘッダー --- */
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+
+  ctx.font = f(40, 700);
+  ctx.fillStyle = C.accent;
+  drawTracked(ctx, cfg.eventTitle || 'merit交流会', LAY.padL, LAY.logoBL, 4);
+
+  ctx.font = f(26, 400);
+  ctx.fillStyle = C.inkSub;
+  const meta = [cfg.eventDate, cfg.venue].filter(v => String(v||'').trim()).join(' ・ ');
+  if(meta) ctx.fillText(ellipsize(ctx, meta, LAY.padR - LAY.padL), LAY.padL, LAY.dateBL);
+
+  ctx.font = f(22, 400);
+  const feeNote = '参加費 初参加' + yen(cfg.defaultEntryFeeFirst) +
+                  ' / リピート' + yen(cfg.defaultEntryFeeRepeat) + '（合計額に含みます）';
+  ctx.fillText(ellipsize(ctx, feeNote, LAY.padR - LAY.padL), LAY.padL, LAY.feeBL);
+
+  hLine(ctx, LAY.padL, LAY.padR, LAY.divider1);
+
+  /* --- 5. 列見出し --- */
+  ctx.font = f(24, 400);
+  ctx.fillStyle = C.inkSub;
+  ctx.textAlign = 'left';
+  ctx.fillText('お名前', LAY.colName, LAY.colHeadBL);
+  ctx.fillText('ドリンク', LAY.colDrink, LAY.colHeadBL);
+  ctx.textAlign = 'right';
+  ctx.fillText('合計額', LAY.colAmount, LAY.colHeadBL);
+  ctx.textAlign = 'left';
+
+  hLine(ctx, LAY.padL, LAY.padR, LAY.tableTop);
+
+  /* --- 6. 表本体 --- */
+  const area = LAY.tableBottom - LAY.tableTop;           // 904
+  const rowH = n ? Math.min(150, Math.max(88, area / n)) : 0;
+  const tableTop = LAY.tableTop + Math.max(0, (area - rowH * n) / 2);  // 人数が少ない時は上下中央
+
+  people.forEach((p, i) => {
+    const top = tableTop + rowH * i;
+    const cy  = top + rowH / 2;
+    const BL  = cy + 13;                                 // 3列共通の光学ベースライン
+
+    if(i % 2 === 1){
+      ctx.fillStyle = C.rowAlt;
+      ctx.fillRect(LAY.padL, top, LAY.padR - LAY.padL, rowH);
+    }
+
+    /* 列①：お名前 */
+    const nm0 = stripHonorific(p.name) || 'ゲスト';
+    const badge = p.isFirstTime;
+    let ns = 36;
+
+    const blockW = (size, text) => {
+      ctx.font = f(size, 700);
+      let w = ctx.measureText(text).width;
+      ctx.font = f(26, 400);
+      w += ctx.measureText('さん').width;
+      if(badge){
+        ctx.font = f(20, 700);
+        w += 10 + 32 + ctx.measureText('初').width;
+      }
+      return w;
+    };
+    while(ns > 26 && blockW(ns, nm0) > LAY.nameMaxW) ns -= 4;
+
+    let nm = nm0;
+    if(blockW(ns, nm0) > LAY.nameMaxW){
+      ctx.font = f(26, 400);
+      const sanW = ctx.measureText('さん').width;
+      let extra = sanW;
+      if(badge){
+        ctx.font = f(20, 700);
+        extra += 10 + 32 + ctx.measureText('初').width;
+      }
+      ctx.font = f(ns, 700);
+      nm = ellipsize(ctx, nm0, LAY.nameMaxW - extra);
+    }
+
+    let cx = LAY.colName;
+    ctx.font = f(ns, 700);
+    ctx.fillStyle = C.ink;
+    ctx.fillText(nm, cx, BL);
+    cx += ctx.measureText(nm).width;
+
+    ctx.font = f(26, 400);
+    ctx.fillStyle = C.ink;
+    ctx.fillText('さん', cx, BL);
+    cx += ctx.measureText('さん').width;
+
+    if(badge){
+      cx += 10;
+      ctx.font = f(20, 700);
+      const bw = ctx.measureText('初').width + 32;
+      roundRect(ctx, cx, cy - 17, bw, 34, 17);
+      ctx.fillStyle = C.badgeBg;
+      ctx.fill();
+      ctx.fillStyle = C.badgeFg;
+      ctx.fillText('初', cx + 16, cy + 7);
+    }
+
+    /* 列②：ドリンク */
+    const labels = drinkLabels(p);
+    ctx.font = f(30, 400);
+    if(labels.length === 0){
+      ctx.fillStyle = C.inkSub;
+      ctx.fillText('—', LAY.colDrink, BL);
+    }else{
+      let text = labels.join('、');
+      let ds = fitSize(ctx, text, LAY.drinkMaxW, 30, 26, 2, 400);
+
+      // 全部つないで26pxでも収まらない場合のみ「ほかN点」に畳む
+      if(ctx.measureText(text).width > LAY.drinkMaxW && labels.length > 1){
+        const suffix = ' ほか' + (labels.length - 1) + '点';
+        text = labels[0] + suffix;
+        ds = fitSize(ctx, text, LAY.drinkMaxW, 30, 26, 2, 400);
+        if(ctx.measureText(text).width > LAY.drinkMaxW){
+          const sufW = ctx.measureText(suffix).width;
+          text = ellipsize(ctx, labels[0], LAY.drinkMaxW - sufW) + suffix;
+        }
+      }else{
+        ctx.font = f(ds, 400);
+        text = ellipsize(ctx, text, LAY.drinkMaxW);
+      }
+
+      ctx.font = f(ds, 400);
+      ctx.fillStyle = C.ink;
+      ctx.fillText(text, LAY.colDrink, BL);
+    }
+
+    /* 列③：合計額 */
+    const amt = yen(personTotal(p));
+    const as = fitSize(ctx, amt, 200, 40, 36, 4, 700);
+    ctx.font = f(as, 700);
+    ctx.fillStyle = C.ink;
+    ctx.textAlign = 'right';
+    ctx.fillText(amt, LAY.colAmount, BL);
+    ctx.textAlign = 'left';
+  });
+
+  if(n) hLine(ctx, LAY.padL, LAY.padR, tableTop + rowH * n);
+
+  /* --- 7. フッター --- */
+  ctx.font = f(26, 400);
+  ctx.fillStyle = C.inkSub;
+  ctx.textAlign = 'center';
+  ctx.fillText('本日はご参加ありがとうございました', W / 2, LAY.thanksBL);
+
+  ctx.font = f(22, 400);
+  ctx.textAlign = 'left';
+  ctx.fillText(cfg.eventTitle || 'merit交流会', LAY.padL, LAY.footBL);
+  ctx.textAlign = 'right';
+  ctx.fillText(stampNow(), LAY.padR, LAY.footBL);
+  ctx.textAlign = 'left';
+}
+
+function stampNow(){
+  const d = new Date();
+  const p = v => String(v).padStart(2,'0');
+  return d.getFullYear() + '/' + p(d.getMonth()+1) + '/' + p(d.getDate()) +
+         ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function defaultDateLabel(){
+  const d = new Date();
+  const w = ['日','月','火','水','木','金','土'][d.getDay()];
+  return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日(' + w + ')';
+}
+
+/* ============================================================
+   DOM
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const previewCanvas = $('preview');
+const exportCanvas  = $('exportCanvas');
+
+let rafId = null;
+function schedulePreview(){
+  if(rafId) return;
+  rafId = requestAnimationFrame(() => {
+    rafId = null;
+    renderReceipt(previewCanvas, participants, config);
+  });
+}
+
+/* --- フォーカス復元（再描画で入力位置を失わないため） --- */
+function captureFocus(){
+  const el = document.activeElement;
+  if(!el || !el.dataset || !el.dataset.fk) return null;
+  const o = { fk: el.dataset.fk };
+  if(typeof el.selectionStart === 'number'){
+    o.s = el.selectionStart; o.e = el.selectionEnd;
+  }
+  return o;
+}
+function restoreFocus(o){
+  if(!o) return;
+  const el = document.querySelector('[data-fk="' + o.fk + '"]');
+  if(!el) return;
+  el.focus();
+  if(typeof o.s === 'number' && typeof el.setSelectionRange === 'function'){
+    try{ el.setSelectionRange(o.s, o.e); }catch(e){}
+  }
+}
+
+function el(tag, cls, txt){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(txt != null) e.textContent = txt;
+  return e;
+}
+
+/* ============================================================
+   参加者エディタの描画
+   ============================================================ */
+function renderEditor(){
+  const focus = captureFocus();
+  const box = $('cards');
+  box.textContent = '';
+
+  participants.forEach((p, idx) => {
+    const card = el('div', 'pcard');
+    card.dataset.pid = p.id;
+    if(!stripHonorific(p.name)) card.classList.add('invalid');
+
+    /* 見出し行 */
+    const head = el('div', 'pcard-head');
+    head.appendChild(el('span', 'num', String(idx + 1)));
+    const tools = el('div', 'headtools');
+
+    const up = el('button', 'iconbtn', '↑');
+    up.title = '上へ移動'; up.setAttribute('aria-label','上へ移動');
+    up.dataset.fk = p.id + ':up';
+    up.disabled = idx === 0;
+    up.onclick = () => { move(idx, -1); };
+
+    const dn = el('button', 'iconbtn', '↓');
+    dn.title = '下へ移動'; dn.setAttribute('aria-label','下へ移動');
+    dn.dataset.fk = p.id + ':dn';
+    dn.disabled = idx === participants.length - 1;
+    dn.onclick = () => { move(idx, 1); };
+
+    const rm = el('button', 'iconbtn', '×');
+    rm.title = 'この参加者を削除'; rm.setAttribute('aria-label','この参加者を削除');
+    rm.dataset.fk = p.id + ':rm';
+    rm.onclick = () => {
+      participants.splice(idx, 1);
+      if(participants.length === 0) participants.push(newPerson());
+      renderEditor(); refreshTotals(); schedulePreview();
+    };
+
+    tools.append(up, dn, rm);
+    head.appendChild(tools);
+    card.appendChild(head);
+
+    /* 名前 */
+    const fName = el('div', 'field');
+    const lbl = el('label', null, 'お名前');
+    lbl.setAttribute('for', 'name_' + p.id);
+    fName.appendChild(lbl);
+    const nameRow = el('div', 'name-row');
+    const nameIn = el('input', 'txt');
+    nameIn.type = 'text';
+    nameIn.id = 'name_' + p.id;
+    nameIn.value = p.name;
+    nameIn.placeholder = '例）山田 太郎';
+    nameIn.dataset.fk = p.id + ':name';
+    nameIn.addEventListener('input', () => {
+      p.name = nameIn.value;
+      card.classList.toggle('invalid', !stripHonorific(p.name));
+      refreshTotals(); schedulePreview();
+    });
+    nameRow.appendChild(nameIn);
+    nameRow.appendChild(el('span', 'san', 'さん'));
+    fName.appendChild(nameRow);
+    fName.appendChild(el('p', 'note', '敬称は自動で付きます'));
+    if(!stripHonorific(p.name)) fName.appendChild(el('p', 'err', 'お名前を入力してください'));
+    card.appendChild(fName);
+
+    /* 初参加 / リピート */
+    const fSeg = el('div', 'field');
+    fSeg.appendChild(el('span', 'flabel', '区分'));
+    const seg = el('div', 'seg');
+    [['初参加', true], ['リピート', false]].forEach(([label, val]) => {
+      const b = el('button', null, label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(p.isFirstTime === val));
+      b.dataset.fk = p.id + ':seg' + val;
+      b.onclick = () => {
+        p.isFirstTime = val;
+        if(!p.entryFeeTouched){
+          p.entryFee = val ? config.defaultEntryFeeFirst : config.defaultEntryFeeRepeat;
+        }
+        renderEditor(); refreshTotals(); schedulePreview();
+      };
+      seg.appendChild(b);
+    });
+    fSeg.appendChild(seg);
+    card.appendChild(fSeg);
+
+    /* 参加費 */
+    const fFee = el('div', 'field');
+    const feeLbl = el('label', null, '参加費');
+    feeLbl.setAttribute('for', 'fee_' + p.id);
+    fFee.appendChild(feeLbl);
+    const feeRow = el('div', 'fee-row');
+    const feeIn = el('input', 'txt');
+    feeIn.type = 'text';
+    feeIn.inputMode = 'numeric';
+    feeIn.id = 'fee_' + p.id;
+    feeIn.value = p.entryFee;
+    feeIn.dataset.fk = p.id + ':fee';
+    feeIn.addEventListener('input', () => {
+      p.entryFee = toInt(feeIn.value);
+      p.entryFeeTouched = true;
+      refreshTotals(); schedulePreview();
+    });
+    feeIn.addEventListener('blur', () => { feeIn.value = p.entryFee; });
+    const feeReset = el('button', 'minibtn', '既定に戻す');
+    feeReset.dataset.fk = p.id + ':feeReset';
+    feeReset.onclick = () => {
+      p.entryFee = p.isFirstTime ? config.defaultEntryFeeFirst : config.defaultEntryFeeRepeat;
+      p.entryFeeTouched = false;
+      renderEditor(); refreshTotals(); schedulePreview();
+    };
+    feeRow.append(feeIn, feeReset);
+    fFee.appendChild(feeRow);
+    fFee.appendChild(el('p', 'note', '※合計額に含まれます（伝票には単独表示されません）'));
+    card.appendChild(fFee);
+
+    /* ドリンク */
+    const fDrink = el('div', 'field');
+    fDrink.appendChild(el('span', 'flabel', 'ドリンク（ドリンク名 / 金額 / 杯数）'));
+
+    const lines = el('div');
+    p.drinks.forEach((d, di) => {
+      const line = el('div', 'dline');
+
+      const dn2 = el('input', 'txt');
+      dn2.type = 'text';
+      dn2.value = d.name;
+      dn2.placeholder = 'ドリンク名';
+      dn2.setAttribute('aria-label', 'ドリンク名');
+      dn2.dataset.fk = p.id + ':dname' + d.id;
+      dn2.addEventListener('input', () => { d.name = dn2.value; schedulePreview(); });
+
+      const dp = el('input', 'txt');
+      dp.type = 'text';
+      dp.inputMode = 'numeric';
+      dp.value = d.price ? d.price : '';
+      dp.placeholder = '金額';
+      dp.setAttribute('aria-label', 'ドリンクの金額');
+      dp.dataset.fk = p.id + ':dprice' + d.id;
+      dp.addEventListener('input', () => { d.price = toInt(dp.value); refreshTotals(); schedulePreview(); });
+      dp.addEventListener('blur', () => { dp.value = d.price ? d.price : ''; });
+
+      const qty = el('div', 'qty');
+      const minus = el('button', null, '−');
+      minus.setAttribute('aria-label','数量を減らす');
+      minus.dataset.fk = p.id + ':qm' + d.id;
+      minus.onclick = () => {
+        d.qty -= 1;
+        if(d.qty <= 0) p.drinks.splice(di, 1);
+        renderEditor(); refreshTotals(); schedulePreview();
+      };
+      const qv = el('span', null, String(d.qty));
+      const plus = el('button', null, '＋');
+      plus.setAttribute('aria-label','数量を増やす');
+      plus.dataset.fk = p.id + ':qp' + d.id;
+      plus.onclick = () => { d.qty += 1; renderEditor(); refreshTotals(); schedulePreview(); };
+      qty.append(minus, qv, plus);
+
+      const del = el('button', 'del', '×');
+      del.setAttribute('aria-label','この行を削除');
+      del.dataset.fk = p.id + ':ddel' + d.id;
+      del.onclick = () => {
+        p.drinks.splice(di, 1);
+        renderEditor(); refreshTotals(); schedulePreview();
+      };
+
+      const right = el('div');
+      right.style.display = 'flex';
+      right.style.gap = '6px';
+      right.append(qty, del);
+
+      line.append(dn2, dp, right);
+      lines.appendChild(line);
+    });
+    fDrink.appendChild(lines);
+
+    const addD = el('button', 'minibtn', '＋ ドリンクを追加');
+    addD.style.marginTop = '8px';
+    addD.dataset.fk = p.id + ':addD';
+    addD.onclick = () => {
+      const nd = { id: uid('d'), name: '', price: 0, qty: 1 };
+      p.drinks.push(nd);
+      renderEditor(); refreshTotals(); schedulePreview();
+      const t = document.querySelector('[data-fk="' + p.id + ':dname' + nd.id + '"]');
+      if(t) t.focus();
+    };
+    fDrink.appendChild(addD);
+    card.appendChild(fDrink);
+
+    /* カード内合計 */
+    const tot = el('div', 'pcard-total');
+    tot.appendChild(el('span', 'lbl', '合計'));
+    tot.appendChild(el('span', 'val', yen(personTotal(p))));
+    card.appendChild(tot);
+
+    box.appendChild(card);
+  });
+
+  const addBtn = $('addPerson');
+  addBtn.disabled = participants.length >= MAX_PEOPLE;
+  addBtn.textContent = participants.length >= MAX_PEOPLE ? '上限8名です' : '＋ 参加者を追加';
+
+  restoreFocus(focus);
+}
+
+function move(idx, dir){
+  const j = idx + dir;
+  if(j < 0 || j >= participants.length) return;
+  const t = participants[idx];
+  participants[idx] = participants[j];
+  participants[j] = t;
+  renderEditor(); schedulePreview();
+}
+
+/* ============================================================
+   集計表示・保存
+   ============================================================ */
+function refreshTotals(){
+  document.querySelectorAll('.pcard').forEach(card => {
+    const p = participants.find(x => x.id === card.dataset.pid);
+    if(!p) return;
+    const v = card.querySelector('.pcard-total .val');
+    if(v) v.textContent = yen(personTotal(p));
+  });
+
+  const n = participants.length;
+  const ft = firstTimeCount(participants);
+  $('pcount').textContent = n + ' / ' + MAX_PEOPLE + ' 名';
+  $('sumWho').textContent = '参加 ' + n + '名（初参加' + ft + '名）';
+  $('sumAmt').textContent = yen(grandTotal(participants));
+
+  const missing = participants.filter(p => !stripHonorific(p.name)).length;
+  const btn = $('saveBtn');
+  const err = $('saveErr');
+  if(n === 0){
+    btn.disabled = true; err.hidden = false; err.textContent = '参加者を1名以上追加してください';
+  }else if(missing > 0){
+    btn.disabled = true; err.hidden = false; err.textContent = 'お名前が未入力の参加者が' + missing + '名います';
+  }else{
+    btn.disabled = false; err.hidden = true;
+  }
+}
+
+function safeFileName(s){
+  return String(s).replace(/[\\\/:*?"<>|\s]/g, '');
+}
+
+function saveImage(){
+  renderReceipt(exportCanvas, participants, config);
+  const d = new Date();
+  const p = v => String(v).padStart(2,'0');
+  const stamp = d.getFullYear() + p(d.getMonth()+1) + p(d.getDate());
+  const name = safeFileName('merit_伝票_' + stamp + '_' + participants.length + '名') + '.jpg';
+
+  const url = exportCanvas.toDataURL('image/jpeg', 0.92);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+/* ============================================================
+   設定パネル
+   ============================================================ */
+function bindConfig(){
+  $('cfgTitle').value = config.eventTitle;
+  $('cfgDate').value  = config.eventDate;
+  $('cfgVenue').value = config.venue;
+  $('cfgFeeFirst').value  = config.defaultEntryFeeFirst;
+  $('cfgFeeRepeat').value = config.defaultEntryFeeRepeat;
+
+  $('cfgTitle').addEventListener('input', e => { config.eventTitle = e.target.value; schedulePreview(); });
+  $('cfgDate').addEventListener('input',  e => { config.eventDate  = e.target.value; schedulePreview(); });
+  $('cfgVenue').addEventListener('input', e => { config.venue      = e.target.value; schedulePreview(); });
+  $('cfgFeeFirst').addEventListener('input', e => {
+    config.defaultEntryFeeFirst = toInt(e.target.value);
+    applyDefaultFees(); refreshTotals(); schedulePreview();
+  });
+  $('cfgFeeRepeat').addEventListener('input', e => {
+    config.defaultEntryFeeRepeat = toInt(e.target.value);
+    applyDefaultFees(); refreshTotals(); schedulePreview();
+  });
+}
+
+/** 手動編集されていない参加費だけ既定値に追従させる */
+function applyDefaultFees(){
+  participants.forEach(p => {
+    if(!p.entryFeeTouched){
+      p.entryFee = p.isFirstTime ? config.defaultEntryFeeFirst : config.defaultEntryFeeRepeat;
+    }
+  });
+  renderEditor();
+}
+
+/* ============================================================
+   全体アクション
+   ============================================================ */
+$('addPerson').onclick = () => {
+  if(participants.length >= MAX_PEOPLE) return;
+  participants.push(newPerson());
+  renderEditor(); refreshTotals(); schedulePreview();
+};
+
+$('allRepeat').onclick = () => {
+  participants.forEach(p => {
+    p.isFirstTime = false;
+    if(!p.entryFeeTouched) p.entryFee = config.defaultEntryFeeRepeat;
+  });
+  renderEditor(); refreshTotals(); schedulePreview();
+};
+
+$('reapplyFee').onclick = () => {
+  participants.forEach(p => {
+    p.entryFeeTouched = false;
+    p.entryFee = p.isFirstTime ? config.defaultEntryFeeFirst : config.defaultEntryFeeRepeat;
+  });
+  renderEditor(); refreshTotals(); schedulePreview();
+};
+
+$('clearAll').onclick = () => {
+  if(!confirm('入力内容をすべて消します。よろしいですか？')) return;
+  participants = [ newPerson() ];
+  renderEditor(); refreshTotals(); schedulePreview();
+};
+
+$('sample').onclick = () => {
+  const names = ['山田 太郎','佐藤 花子','鈴木 一郎','高橋 美咲','田中 健','伊藤 さくら','渡辺 涼','中村 大輔'];
+  participants = names.map((nm, i) => {
+    const p = newPerson();
+    p.name = nm;
+    p.isFirstTime = i % 3 === 0;
+    p.entryFee = p.isFirstTime ? config.defaultEntryFeeFirst : config.defaultEntryFeeRepeat;
+    const pool = [
+      {name:'生ビール', price:550},{name:'ハイボール', price:500},
+      {name:'サワー', price:480},{name:'ソフトドリンク', price:380},{name:'ノンアル', price:420}
+    ];
+    p.drinks = [];
+    const k = i % 4;
+    for(let j = 0; j <= k; j++){
+      const pd = pool[(i + j) % pool.length];
+      p.drinks.push({ id: uid('d'), name: pd.name, price: pd.price, qty: (j === 0 ? (i % 2 ? 2 : 1) : 1) });
+    }
+    return p;
+  });
+  renderEditor(); refreshTotals(); schedulePreview();
+};
+
+$('saveBtn').onclick = saveImage;
+
+/* ============================================================
+   起動
+   ============================================================ */
+(async function init(){
+  bindConfig();
+  renderEditor();
+  refreshTotals();
+  if(document.fonts && document.fonts.ready){
+    try{ await document.fonts.ready; }catch(e){}
+  }
+  renderReceipt(previewCanvas, participants, config);
+})();
+
+})();
+</script>
+</body>
+</html>
